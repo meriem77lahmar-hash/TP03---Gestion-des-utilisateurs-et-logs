@@ -1,55 +1,86 @@
+
 package edu.polytech.tp3gul.controller;
 
+import edu.polytech.tp3gul.dto.request.GroupeRequestDTO;
+import edu.polytech.tp3gul.dto.response.GroupeResponseDTO;
+import edu.polytech.tp3gul.response.ApiResponse;
+import edu.polytech.tp3gul.service.GroupeService;
 
-import edu.polytech.tp3gul.entity.Groupe;
-import edu.polytech.tp3gul.repository.GroupeRepository;
+import jakarta.validation.Valid;
 
-
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
 @RestController
-@RequestMapping("/groupes")
+@RequestMapping("/api/v1/groupes")
 public class GroupeController {
 
-    private final GroupeRepository repository;
+    private final GroupeService groupeService;
 
-    public GroupeController(GroupeRepository repository) {
-        this.repository = repository;
+    public GroupeController(GroupeService groupeService) {
+        this.groupeService = groupeService;
     }
 
+    // GET : récupérer tous les groupes
     @GetMapping
-    public List<Groupe> all() {
-        return repository.findAll();
+    public ResponseEntity<ApiResponse<List<GroupeResponseDTO>>> all() {
+
+        List<GroupeResponseDTO> groupes = groupeService.getAllGroupes();
+
+        return ResponseEntity.ok(
+                ApiResponse.success("Groupes retrieved successfully", groupes)
+        );
     }
 
+    // POST : ajouter un groupe
     @PostMapping
-    public Groupe newGroupe(@RequestBody Groupe groupe) {
-        return repository.save(groupe);
+    public ResponseEntity<ApiResponse<GroupeResponseDTO>> newGroupe(
+            @Valid @RequestBody GroupeRequestDTO dto) {
+
+        GroupeResponseDTO created = groupeService.createGroupe(dto);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Groupe created successfully", created));
     }
 
+    // GET : récupérer un groupe par ID
     @GetMapping("/{id}")
-    public Groupe one(@PathVariable Integer id) {
-        return repository.findById(id).orElse(null);
+    public ResponseEntity<ApiResponse<GroupeResponseDTO>> one(
+            @PathVariable Integer id) {
+
+        GroupeResponseDTO groupe = groupeService.getGroupeById(id);
+
+        return ResponseEntity.ok(
+                ApiResponse.success("Groupe retrieved successfully", groupe)
+        );
     }
 
+    // DELETE : supprimer un groupe
     @DeleteMapping("/{id}")
-    public void deleteGroupe(@PathVariable Integer id) {
-        repository.deleteById(id);
+    public ResponseEntity<ApiResponse<Void>> deleteGroupe(
+            @PathVariable Integer id) {
+
+        groupeService.deleteGroupe(id);
+
+        return ResponseEntity.ok(
+                ApiResponse.<Void>success("Groupe deleted successfully", null)
+        );
     }
+
+    // PUT : modifier un groupe
     @PutMapping("/{id}")
-    public Groupe updateGroupe(@PathVariable Integer id,
-                               @RequestBody Groupe newGroupe) {
+    public ResponseEntity<ApiResponse<GroupeResponseDTO>> updateGroupe(
+            @PathVariable Integer id,
+            @Valid @RequestBody GroupeRequestDTO dto) {
 
-        Groupe groupe = repository.findById(id).orElse(null);
+        GroupeResponseDTO updated = groupeService.updateGroupe(id, dto);
 
-        if (groupe == null) {
-            return null;
-        }
-
-        groupe.setLibelle(newGroupe.getLibelle());
-        groupe.setCapacite(newGroupe.getCapacite());
-
-        return repository.save(groupe);
+        return ResponseEntity.ok(
+                ApiResponse.success("Groupe updated successfully", updated)
+        );
     }
 }
